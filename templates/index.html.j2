@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ website.name }}</title>
+</head>
+<body>
+    <h1>Добро пожаловать на сайт {{ website.name }}!</h1>
+    <p>Эта страница создана автоматически с помощью Ansible.</p>
+    <p>Порт сайта: {{ website.nginx_port }}</p>
+</body>
+</html>

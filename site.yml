@@ -1,0 +1,79 @@
+
+---
+- name: Deploy configurable website
+  hosts: web1
+  become: true
+
+  vars:
+    website:
+      enabled: true
+      name: my-new-site
+      root_dir: /var/www/my-new-site
+      nginx_port: 8081
+      owner: www-data
+      group: www-data
+
+    website_directories:
+      - "{{ website.root_dir }}"
+      - "{{ website.root_dir }}/assets"
+      - "{{ website.root_dir }}/images"
+
+  tasks:
+    - name: Deploy website
+      block:
+
+        - name: Create website directories
+          ansible.builtin.file:
+            path: "{{ item }}"
+            state: directory
+            owner: "{{ website.owner }}"
+            group: "{{ website.group }}"
+            mode: '0755'
+          loop: "{{ website_directories }}"
+
+        - name: Create HTML page
+          ansible.builtin.template:
+            src: templates/index.html.j2
+            dest: "{{ website.root_dir }}/index.html"
+            owner: "{{ website.owner }}"
+            group: "{{ website.group }}"
+            mode: '0644'
+
+        - name: Create Nginx configuration
+          ansible.builtin.template:
+            src: templates/nginx.conf.j2
+            dest: /etc/nginx/sites-available/ansible-demo
+            owner: root
+            group: root
+            mode: '0644'
+          notify: nginx configuration changed
+
+        - name: Enable website configuration
+          ansible.builtin.file:
+            src: /etc/nginx/sites-available/ansible-demo
+            dest: /etc/nginx/sites-enabled/ansible-demo
+            state: link
+          when: not ansible_check_mode
+          notify: nginx configuration changed
+
+        - name: Check Nginx configuration
+          ansible.builtin.command:
+            cmd: nginx -t
+          changed_when: false
+          check_mode: false
+
+        - name: Ensure Nginx is enabled and running
+          ansible.builtin.service:
+            name: nginx
+            state: started
+            enabled: true
+
+      when: website.enabled | bool
+
+  handlers:
+    - name: Reload Nginx
+      ansible.builtin.service:
+        name: nginx
+        state: reloaded
+      listen: nginx configuration changed
+      when: not ansible_check_mode
